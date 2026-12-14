@@ -61,7 +61,8 @@ jobs:
             echo "$(brew --prefix "$formula")/bin" >> "$GITHUB_PATH"
           done
           echo "$THEOS/bin" >> "$GITHUB_PATH"
-          PERL_MM_USE_DEFAULT=1 cpan IO::Compress::Lzma
+          LZMA_PREFIX="$(brew --prefix xz)"
+          LIBLZMA_INCLUDE="$LZMA_PREFIX/include" LIBLZMA_LIB="$LZMA_PREFIX/lib" PERL_MM_USE_DEFAULT=1 cpan IO::Compress::Lzma
       - name: Build RootHide tweak, settings, control center and CLI
         run: |
           set -euo pipefail
