@@ -70,6 +70,8 @@ class ListWriters(unittest.TestCase):
     def test_scope_and_identity(self):
         self.assertIn('getuid() != user->pw_uid', cli)
         self.assertIn('geteuid() != user->pw_uid', cli)
+        self.assertIn('realpath(user->pw_dir, passwdHome)', cli)
+        self.assertIn('strcmp(passwdHome, processHome) == 0', cli)
         expected = {'platform-application', 'com.apple.private.security.no-sandbox',
                     'com.apple.private.security.storage.AppBundles',
                     'com.apple.private.security.storage.AppDataContainers'}

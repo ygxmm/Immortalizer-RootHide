@@ -5,6 +5,7 @@
 #include <pwd.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/param.h>
 #include <unistd.h>
 #import "../ImmortalizerListLock.h"
 
@@ -41,11 +42,16 @@ static int help(void) {
 static BOOL isMobile(void) {
     struct passwd *user = getpwnam("mobile");
     if (!user || !user->pw_uid || !user->pw_dir ||
-        getuid() != user->pw_uid || geteuid() != user->pw_uid) return NO;
-    NSString *home = [NSString stringWithUTF8String:user->pw_dir];
-    return [NSUserName() isEqualToString:@"mobile"] && home.length &&
-           [NSHomeDirectory().stringByResolvingSymlinksInPath
-               isEqualToString:home.stringByResolvingSymlinksInPath];
+        getuid() != user->pw_uid || geteuid() != user->pw_uid ||
+        ![NSUserName() isEqualToString:@"mobile"]) return NO;
+
+    // RootHide may give the mobile process a jbroot-qualified CFFIXED_USER_HOME.
+    // Compare resolved filesystem paths rather than their different logical spellings.
+    char passwdHome[MAXPATHLEN], processHome[MAXPATHLEN];
+    const char *configuredHome = [NSHomeDirectory() fileSystemRepresentation];
+    return realpath(user->pw_dir, passwdHome) != NULL &&
+           realpath(configuredHome, processHome) != NULL &&
+           strcmp(passwdHome, processHome) == 0;
 }
 
 static BOOL validID(id value) {
