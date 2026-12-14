@@ -41,17 +41,9 @@ static int help(void) {
 
 static BOOL isMobile(void) {
     struct passwd *user = getpwnam("mobile");
-    if (!user || !user->pw_uid || !user->pw_dir ||
-        getuid() != user->pw_uid || geteuid() != user->pw_uid ||
-        ![NSUserName() isEqualToString:@"mobile"]) return NO;
-
-    // RootHide may give the mobile process a jbroot-qualified CFFIXED_USER_HOME.
-    // Compare resolved filesystem paths rather than their different logical spellings.
-    char passwdHome[MAXPATHLEN], processHome[MAXPATHLEN];
-    const char *configuredHome = [NSHomeDirectory() fileSystemRepresentation];
-    return realpath(user->pw_dir, passwdHome) != NULL &&
-           realpath(configuredHome, processHome) != NULL &&
-           strcmp(passwdHome, processHome) == 0;
+    return user && user->pw_uid != 0 && getuid() == user->pw_uid &&
+           geteuid() == user->pw_uid && getpwuid(getuid()) &&
+           getpwuid(getuid())->pw_uid == user->pw_uid;
 }
 
 static BOOL validID(id value) {
