@@ -89,11 +89,17 @@ jobs:
             xcrun lipo -info "$dest/$bin"
             xcrun lipo "$dest/$bin" -verify_arch arm64 arm64e
           done
-          ldid -e "$dest/usr/bin/immortalizer" > "$RUNNER_TEMP/claims.plist"
-          python3 - "$RUNNER_TEMP/claims.plist" <<'PY'
+          for arch in arm64 arm64e; do
+            thin="$RUNNER_TEMP/immortalizer-$arch"
+            xcrun lipo "$dest/usr/bin/immortalizer" -thin "$arch" -output "$thin"
+            ldid -e "$thin" > "$RUNNER_TEMP/claims-$arch.plist"
+          done
+          python3 - "$RUNNER_TEMP/claims-arm64.plist" "$RUNNER_TEMP/claims-arm64e.plist" <<'PY'
           import sys, plistlib, pathlib
           load = lambda f: plistlib.loads(pathlib.Path(f).read_bytes())
-          assert load(sys.argv[1]) == load('ImmortalizerCLI/Resources/entitlements.plist')
+          expected = load('ImmortalizerCLI/Resources/entitlements.plist')
+          assert load(sys.argv[1]) == expected
+          assert load(sys.argv[2]) == expected
           PY
           mkdir dist
           cp "$deb" dist/
