@@ -115,11 +115,9 @@
     
     if (!keyWindow) return;
 
-    for (UIView *subview in keyWindow.subviews) {
-        if ([subview isKindOfClass:[CustomToastView class]]) {
-            [(CustomToastView *)subview hideWithAnimation];
-        }
-    }
+    static __weak CustomToastView *visibleToast;
+    if (visibleToast != self) [visibleToast hideWithAnimation];
+    visibleToast = self;
 
     [keyWindow addSubview:self];
     

@@ -22,6 +22,7 @@
 #import "Headers.h"
 #import "Immortalizer.h"
 #import "Localizer.h"
+#import "ImmortalizerListLock.h"
 
 static BOOL immortalizerEnabled;
 static BOOL isFolderTransitioning = false;
@@ -84,6 +85,7 @@ static BOOL isLockIndicatorEnabled;
         } else {
             immortalItem.localizedTitle = localizer(@"ENABLE_IMMORTAL_FOREGROUND");
         }
+        immortalItem.userInfo = @{@"enable": @(!isImmortal)};
         immortalItem.type = @"com.sergy.immortalizer.immortalForeground.item";
         UIImage *iconImage = [UIImage systemImageNamed:@"hourglass.bottomhalf.fill"];
         immortalItem.icon = [[%c(SBSApplicationShortcutCustomImageIcon) alloc] initWithImageData:UIImagePNGRepresentation(iconImage) dataType:0 isTemplate:1];
@@ -97,48 +99,45 @@ static BOOL isLockIndicatorEnabled;
 
 +(void)activateShortcut:(SBSApplicationShortcutItem*)item withBundleIdentifier:(NSString*)bundleID forIconView:(id)iconView {
     if (immortalizerEnabled && [[item type] isEqualToString:@"com.sergy.immortalizer.immortalForeground.item"]) {
+        if (!bundleID.length) return;
         Immortalizer *immortalizer = [Immortalizer sharedInstance];
-        NSMutableArray *immortalBundleIDs = [[[NSUserDefaults standardUserDefaults] arrayForKey:@"ImmortalForegroundBundleIDs"] mutableCopy];
-        if (!immortalBundleIDs) immortalBundleIDs = [NSMutableArray array];
-   
-        if ([bundleID isEqualToString:@"com.apple.camera"] && ![immortalBundleIDs containsObject:bundleID]) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ 
-                UIAlertController *alertController = [UIAlertController alertControllerWithTitle:@"Immortalizer"
+        NSNumber *requested = item.userInfo[@"enable"];
+        if (![requested isKindOfClass:NSNumber.class] || ![item.bundleIdentifierToLaunch isEqual:bundleID]) return;
+        BOOL added = requested.boolValue;
+        BOOL changed = NO;
+        BOOL committed = ImmortalizerUpdateAppList(@"ImmortalForegroundBundleIDs", ^BOOL(NSMutableArray<NSString *> *apps) {
+            if (added && ![apps containsObject:bundleID]) [apps addObject:bundleID];
+            if (!added) [apps removeObject:bundleID];
+            return YES;
+        }, &changed);
+        if (!committed) {
+            [immortalizer showToastWithTitle:localizer(@"IMMORTALIZER_TITLE") subtitle:localizer(@"LIST_UPDATE_FAILED") icon:nil autoHide:3];
+            return;
+        }
+        if (!changed) return;
+        __weak UIView *sourceView = [iconView isKindOfClass:UIView.class] ? (UIView *)iconView : nil;
+        if ([bundleID isEqualToString:@"com.apple.camera"] && added) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                UIAlertController *alertController = [UIAlertController alertControllerWithTitle:localizer(@"IMMORTALIZER_TITLE")
                                                                                         message:localizer(@"CREEP_ALERT")
                                                                                 preferredStyle:UIAlertControllerStyleAlert];
-
                 [alertController addAction:[UIAlertAction actionWithTitle:localizer(@"LMAO")
                                                                     style:UIAlertActionStyleDefault
-                                                                handler:^(UIAlertAction * _Nonnull action) {
-                }]];
-                
-                    UIWindow *keyWindow = nil;
-                    for (UIWindow *window in UIApplication.sharedApplication.windows) {
-                        if (window.isKeyWindow) {
-                            keyWindow = window;
-                            break;
-                        }
-                    }
-                    if (!keyWindow) keyWindow = UIApplication.sharedApplication.windows.firstObject;
-                    UIViewController *rootViewController = keyWindow.rootViewController;
-                    [rootViewController presentViewController:alertController animated:YES completion:nil];
+                                                                  handler:^(UIAlertAction * _Nonnull action) {}]];
+                UIViewController *rootViewController = sourceView.window.rootViewController;
+                [rootViewController presentViewController:alertController animated:YES completion:nil];
             });
         }
 
-        if ([immortalBundleIDs containsObject:bundleID]) {
-			SBApplication *app = [[%c(SBApplicationController) sharedInstance] applicationWithBundleIdentifier:bundleID];
-			if (app.processState != nil) [[%c(FBSSystemService) sharedService] openApplication:bundleID options:nil withResult:nil];
-            if (isToastEnabled) [immortalizer showToastWithTitle:[immortalizer getAppNameForBundle:bundleID] subtitle:localizer(@"AT_REST") icon:[UIImage systemImageNamed:@"arrow.uturn.left.circle.fill"] autoHide:3.0];
-            [immortalBundleIDs removeObject:bundleID];
-			
-        } else { 
+        if (added) {
             if (isToastEnabled) [immortalizer showToastWithTitle:[immortalizer getAppNameForBundle:bundleID] subtitle:localizer(@"IMMORTALIZED") icon:[UIImage systemImageNamed:@"hourglass.bottomhalf.fill"] autoHide:3.0];
-			[[%c(FBSSystemService) sharedService] openApplication:bundleID options:nil withResult:nil];
-            [immortalBundleIDs addObject:bundleID];
+            [[%c(FBSSystemService) sharedService] openApplication:bundleID options:nil withResult:nil];
+        } else {
+            SBApplication *app = [[%c(SBApplicationController) sharedInstance] applicationWithBundleIdentifier:bundleID];
+            if (app.processState != nil) [[%c(FBSSystemService) sharedService] openApplication:bundleID options:nil withResult:nil];
+            if (isToastEnabled) [immortalizer showToastWithTitle:[immortalizer getAppNameForBundle:bundleID] subtitle:localizer(@"AT_REST") icon:[UIImage systemImageNamed:@"arrow.uturn.left.circle.fill"] autoHide:3.0];
         }
-        	[[NSUserDefaults standardUserDefaults] setObject:immortalBundleIDs forKey:@"ImmortalForegroundBundleIDs"];
-        	[[NSUserDefaults standardUserDefaults] synchronize];
-            [immortalizer updateAccessoryForBundle:bundleID];
+        [immortalizer updateAccessoryForBundle:bundleID];
     } else {
         %orig;
     }
@@ -230,7 +229,7 @@ static BOOL isLockIndicatorEnabled;
 
 %hook UIMutableApplicationSceneSettings
 -(void)setDeactivationReasons:(unsigned long long)arg1 {
-    if (arg1 != 0)
+    if (immortalizerEnabled && arg1 != 0)
         return;
     %orig;
 }

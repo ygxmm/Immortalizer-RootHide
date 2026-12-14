@@ -18,30 +18,35 @@
 #import <Foundation/Foundation.h>
 #import "IPBRootListController.h"
 #import <Preferences/PSSpecifier.h>
-#import <AltList/ATLApplicationListSubcontrollerController.h>
-#import "Localizer.h"
+#import <roothide.h>
+#import "../Localizer.h"
 
 @implementation IPBRootListController
--(NSArray *)specifiers {
+-(NSMutableArray *)specifiers {
     if (!_specifiers) {
+        // Root.plist names the controller by string. Register the installed framework first.
+        if (!NSClassFromString(@"ATLApplicationListMultiSelectionController")) {
+            NSString *path = jbroot(@"/Library/Frameworks/AltList.framework");
+            if (path.length) [[NSBundle bundleWithPath:path] load];
+        }
         _specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
+        [self localizeSpecifiers:_specifiers];
     }
-
-    [self localizeSpecifiers:_specifiers];
+    self.title = localizer(@"IMMORTALIZER_SETTINGS");
 
     return _specifiers;
 }
 
 -(void)sourceCode {
-    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://github.com/sergealagon/Immortalizer/"] withCompletionHandler:nil];
+    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://github.com/ygxmm/Immortalizer-RootHide"] options:@{} completionHandler:nil];
 }
 
 -(void)supportPage {
-    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://buymeacoffee.com/sergy"] withCompletionHandler:nil];
+    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://buymeacoffee.com/sergy"] options:@{} completionHandler:nil];
 }
 
 -(void)socialPage {
-    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://x.com/@srgndrlgn"] withCompletionHandler:nil];
+    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:@"https://x.com/@srgndrlgn"] options:@{} completionHandler:nil];
 }
 
 - (void)localizeSpecifiers:(NSArray *)specifiers {

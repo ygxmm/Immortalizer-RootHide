@@ -48,8 +48,12 @@
 }
 
 -(void)showToastWithTitle:(NSString *)title subtitle:(NSString *)subtitle icon:(UIImage *)icon autoHide:(int)seconds {
-    CustomToastView *toast = [[CustomToastView alloc] initWithTitle:title subtitle:subtitle icon:icon autoHide:seconds];
-    [toast presentToast];
+    dispatch_block_t present = ^{
+        CustomToastView *toast = [[CustomToastView alloc] initWithTitle:title subtitle:subtitle icon:icon autoHide:seconds];
+        [toast presentToast];
+    };
+    if ([NSThread isMainThread]) present();
+    else dispatch_async(dispatch_get_main_queue(), present);
 }
 
 -(NSArray *)getNotificationEnabledApps {

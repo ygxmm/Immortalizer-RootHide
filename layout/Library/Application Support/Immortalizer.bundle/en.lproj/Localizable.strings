@@ -3,6 +3,8 @@
 "CREEP_ALERT" = "You pervert! Kidding. But Immortalizer doesn't work for camera for recording. I don't know why, but if I got time, I'll try to investigate. I'll still let you Immortalize this app anyway.";
 "AT_REST" = "At rest";
 "TERMINATED" = "Terminated";
+"LIST_UPDATE_FAILED" = "Could not confirm the list update. Check the current state and retry.";
+"IMMORTALIZER_TITLE" = "Immortalizer";
 "IMMORTALIZER_SETTINGS" = "Immortalizer Settings";
 "Enable"="Enable";
 "NO_RESPRING_NEEDED" = "No respring needed :)";

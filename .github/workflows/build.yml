@@ -1,0 +1,107 @@
+name: Build Immortalizer RootHide
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roothide:
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      THEOS: ${{ github.workspace }}/toolchain
+      THEOS_PACKAGE_SCHEME: roothide
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify source contracts
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -v -s Tests
+          plutil -lint layout/Library/Application\ Support/Immortalizer.bundle/*.lproj/Localizable.strings
+          test "$(uname -m)" = arm64
+          if test -d /Applications/Xcode_16.4.app; then
+            echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+          fi
+      - name: RootHide Theos
+        uses: actions/checkout@v4
+        with:
+          repository: roothide/theos
+          ref: 2a9e8847f54822c242f7efed039b632a9f92152c
+          path: toolchain
+          submodules: recursive
+          persist-credentials: false
+      - name: iOS SDK 16.5
+        uses: actions/checkout@v4
+        with:
+          repository: theos/sdks
+          ref: 0222fd5413cf4b9af096f37b4621afa2688572f7
+          path: sdk-src
+          sparse-checkout: iPhoneOS16.5.sdk
+          persist-credentials: false
+      - name: Configure compiler and packaging tools
+        run: |
+          set -euo pipefail
+          test "$(git -C sdk-src rev-parse HEAD:iPhoneOS16.5.sdk)" = 81466d46b666daa04ae3d2b0b9d5324f0f621359
+          mkdir -p "$THEOS/sdks"
+          mv sdk-src/iPhoneOS16.5.sdk "$THEOS/sdks/"
+          test -f "$THEOS/vendor/include/roothide.h"
+          xcodebuild -version
+          for formula in ldid dpkg xz perl; do
+            if ! brew list --versions "$formula" >/dev/null; then
+              brew install --formula --force-bottle --skip-link "$formula"
+            fi
+            echo "$(brew --prefix "$formula")/bin" >> "$GITHUB_PATH"
+          done
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
+          PERL_MM_USE_DEFAULT=1 cpan IO::Compress::Lzma
+      - name: Build RootHide tweak, settings, control center and CLI
+        run: |
+          set -euo pipefail
+          command -v ldid
+          dpkg-deb --version
+          make -j3 package FINALPACKAGE=1 ARCHS='arm64 arm64e' PACKAGE_VERSION="2.3.0-$GITHUB_RUN_NUMBER"
+      - name: Verify package and CLI entitlements
+        run: |
+          set -euo pipefail
+          deb="packages/com.sergy.immortalizer_2.3.0-${GITHUB_RUN_NUMBER}_iphoneos-arm64e.deb"
+          test "$(dpkg-deb -f "$deb" Package)" = com.sergy.immortalizer
+          test "$(dpkg-deb -f "$deb" Version)" = "2.3.0-$GITHUB_RUN_NUMBER"
+          test "$(dpkg-deb -f "$deb" Architecture)" = iphoneos-arm64e
+          dest="$RUNNER_TEMP/verify"
+          dpkg-deb -x "$deb" "$dest"
+          test -x "$dest/usr/bin/immortalizer"
+          test -f "$dest/Library/PreferenceLoader/Preferences/ImmortalizerPrefs.plist"
+          for locale in en zh-Hans; do
+            test -s "$dest/Library/Application Support/Immortalizer.bundle/$locale.lproj/Localizable.strings"
+          done
+          for bin in Library/MobileSubstrate/DynamicLibraries/Immortalizer.dylib \
+                     Library/PreferenceBundles/ImmortalizerPrefs.bundle/ImmortalizerPrefs \
+                     Library/ControlCenter/Bundles/ImmortalizerCC.bundle/ImmortalizerCC usr/bin/immortalizer; do
+            xcrun lipo -info "$dest/$bin"
+            xcrun lipo "$dest/$bin" -verify_arch arm64 arm64e
+          done
+          ldid -e "$dest/usr/bin/immortalizer" > "$RUNNER_TEMP/claims.plist"
+          python3 - "$RUNNER_TEMP/claims.plist" <<'PY'
+          import sys, plistlib, pathlib
+          load = lambda f: plistlib.loads(pathlib.Path(f).read_bytes())
+          assert load(sys.argv[1]) == load('ImmortalizerCLI/Resources/entitlements.plist')
+          PY
+          mkdir dist
+          cp "$deb" dist/
+          cd dist
+          echo "$GITHUB_SHA" > COMMIT
+          shasum -a 256 *.deb COMMIT > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: immortalizer-roothide-${{ github.run_number }}
+          path: dist/*
+          if-no-files-found: error

@@ -31,7 +31,7 @@
 	return self;
 }
 
--(UIViewController*)contentViewController{
+-(UIViewController<CCUIContentModuleContentViewController> *)contentViewController{
 	return _contentViewController;
 }
 

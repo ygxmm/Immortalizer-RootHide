@@ -15,24 +15,20 @@
     along with this program.  If not, see <https://www.gnu.org/licenses/>. 
 */
 
+#import <UIKit/UIKit.h>
+
 #if defined __cplusplus
 extern "C" {
 #endif
-CGFloat CCUISliderExpandedContentModuleHeight();
-CGFloat CCUISliderExpandedContentModuleWidth();
-CGFloat CCUIExpandedModuleContinuousCornerRadius();
-CGFloat CCUICompactModuleContinuousCornerRadius();
-CGFloat CCUIDefaultExpandedContentModuleWidth();
-CGFloat CCUIMaximumExpandedContentModuleHeight();
+CGFloat CCUIDefaultExpandedContentModuleWidth(void);
 #if defined __cplusplus
 };
 #endif
 
 #import <notify.h>
 #import <Foundation/Foundation.h>
-#import <UIKit/UIKit.h>
 #import <objc/message.h>
-#import "Headers.h"
+#import "../Headers.h"
 #import "../Immortalizer.h"
 #import "ImmortalizerCC.h"
 

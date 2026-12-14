@@ -1,58 +1,13 @@
-# Immortalizer [to update]
+# Immortalizer · RootHide 中文衍生版
 
- Keep your apps running in the foreground indefinitely, even if they are in the background!
- 
- <img src="https://media.havoc.app/672ab83ba80bcf5e2e0aebe8"/>
+[简体中文说明与冻屏静态分析](README.zh-Hans.md) · [CLI 使用与权限说明](ImmortalizerCLI/README.md) · [构建状态与制品](https://github.com/ygxmm/Immortalizer-RootHide/actions)
 
-### Features
-- Enable/disable app backgrounding (foregrounding) through 3D touch context menu
-- Works even if the screen is off / device is locked, so no worries about battery drain
-- Has an option to have indicators / toast message depending on the state of the app
-- Allows you to enable notifications on certain apps that doesn't show notifications when in foreground mode
+基于原作者 [sergealagon/Immortalizer](https://github.com/sergealagon/Immortalizer)，上游基线 commit `12e33c85681f0943aeda0ba884eb31712acdcec1`。保留 Serge Alagon 署名和 GPL-3.0-or-later 许可证。候选包 ID `com.sergy.immortalizer`，与截图中的 `com.dao.immortalizer` 不同；请勿与其他 Immortalizer 改包混装，因为其可能覆盖相同安装路径或拦截相同系统方法。
 
-### Works on iOS 14 - 16.7.7
+此衍生版目标为 RootHide 环境，并添加简体中文、控制中心名单事务、命令行等内容。真后台行为可能增加耗电、影响场景切换或导致应用无法正常退出。请在自己的设备上谨慎验证，勿直接用于关键应用。
 
-<a href="https://havoc.app/package/immortalizer" target="_blank"><img src="https://docs.havoc.app/img/badges/available_square.png" alt="drawing" style="width:200px;"/></a>
+## 构建与证据边界
 
-## Changelogs:
-### v1.0.1 
-- Fixed a bug where rotations don't work
-### v2.0.0
-- I've changed a lot of things in this version
-- Fixed a bug where some apps are just crashing/freezing
-- Fixed a bug where keyboard doesn't work
-- Better foregrounding optimization
-- Optimized toast animation
-- Added CC Support for quick actions
-- Added an option to lock an app in app switcher
-- Added an option to have a lock indicator on both SpringBoard and app switcher
-##### v2.0.0-1 [minor]
-- Fixed a bug where immortalizer has conflicts with other notification tweaks (Glance)
-- Fixed a bug in CC where Disable button is not reflecting in the UI immediately
+[GitHub Actions](https://github.com/ygxmm/Immortalizer-RootHide/actions) 使用 RootHide Theos 与固定的 iOS 16.5 SDK。源码合同测试、原生编译、DEB 检查、设备安装和实际使用属于不同验证层级。CI 成功不代表已经完成设备兼容或冻屏修复验收。
 
-## Feature requests: (I'm  still thinking about it)
-- Localization (working on it :D)
-- Timer/CPU based immortalization 
-- Roothide support
-
-## Known bug reports (as of Nov 21)
-- Whatsapp issue (I still haven't looked at this tbh since I don't use whatsapp and I'm a bit busy, but will look into it)
-- Discord message notification is not letting users to view the specific message after clicked (haven't looked into this as well since only 1 user reported such behavior but will look into it as well)
-- Foreground notification doesn't work for all apps
-
-# License
-    Copyright (C) 2024  Serge Alagon
-
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>. 
-
+本仓库基于 GPL-3.0-or-later 发布。细节见 [LICENSE](LICENSE) 及[中文说明](README.zh-Hans.md)。

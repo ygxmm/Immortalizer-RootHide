@@ -1,5 +1,4 @@
 #import <Foundation/Foundation.h>
-#import <rootless.h>
 
 #ifdef __cplusplus
 extern "C" {

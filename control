@@ -1,8 +1,8 @@
 Package: com.sergy.immortalizer
 Name: Immortalizer
-Version: 2.2
+Version: 2.3.0
 Architecture: iphoneos-arm
-Description: Foreground your apps even if they are in the background!
+Description: 让选定应用在后台时继续运行（RootHide 适配版）
 Maintainer: sergy
 Author: sergy
 Section: Tweaks

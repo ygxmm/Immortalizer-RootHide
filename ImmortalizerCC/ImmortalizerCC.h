@@ -17,7 +17,22 @@
 
 #import <UIKit/UIKit.h>
 #import <ControlCenterUIKit/CCUIToggleModule.h>
+#if __has_include(<ControlCenterUIKit/CCUIMenuModuleViewController.h>)
 #import <ControlCenterUIKit/CCUIMenuModuleViewController.h>
+#else
+// The pinned SDK exports these classes but the RootHide headers lack their declarations.
+#import <ControlCenterUIKit/CCUIContentModuleContentViewController-Protocol.h>
+@interface CCUIButtonModuleViewController : UIViewController <CCUIContentModuleContentViewController>
+@property(nonatomic, strong) UIImage *glyphImage;
+@property(nonatomic, strong) UIImage *selectedGlyphImage;
+@property(nonatomic, strong) UIColor *selectedGlyphColor;
+@property(nonatomic, getter=isSelected) BOOL selected;
+@end
+@interface CCUIMenuModuleViewController : CCUIButtonModuleViewController
+- (void)addActionWithTitle:(NSString *)title subtitle:(NSString *)subtitle glyph:(UIImage *)glyph handler:(void (^)(void))handler;
+- (void)removeAllActions;
+@end
+#endif
 
 @interface ImmortalizerCC : CCUIToggleModule
 @property (nonatomic, assign) BOOL expandOnTap;

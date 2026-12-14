@@ -21,6 +21,4 @@
 - (void)localizeSpecifiers:(NSArray *)specifiers;
 @end
 
-@interface UIApplication ()
--(void)openURL:(id)arg1 withCompletionHandler:(id)arg2 ;
-@end
+// AltList is used through the specifier's detail class.
