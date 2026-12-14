@@ -9,6 +9,6 @@ ImmortalizerCC_FILES = ImmortalizerCC.m ImmortalizerCCMenu.m ../Localizer.m
 ImmortalizerCC_CFLAGS = -fobjc-arc
 ImmortalizerCC_FRAMEWORKS = UIKit 
 ImmortalizerCC_PRIVATE_FRAMEWORKS = ControlCenterUIKit
-ImmortalizerCC_INSTALL_PATH = /Library/ControlCenter/Bundles/
+ImmortalizerCC_INSTALL_PATH = /Library/ControlCenter/Bundles
 
 include $(THEOS_MAKE_PATH)/bundle.mk
